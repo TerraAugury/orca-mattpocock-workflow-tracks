@@ -16,7 +16,7 @@ This repo (`TerraAugury/orca-mattpocock-workflow-tracks`) is a **fork** of `cnzg
 
 ## The patch
 
-One commit on `tracks-patch` on top of upstream `main` (`git log --oneline main..tracks-patch`):
+The commits on `tracks-patch` on top of upstream `main` (`git log --oneline main..tracks-patch`):
 
 | Change | Files | Why |
 |---|---|---|
