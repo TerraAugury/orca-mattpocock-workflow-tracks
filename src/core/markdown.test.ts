@@ -224,6 +224,26 @@ describe('本地 Markdown 工单详情', () => {
     expect(markdownLabels('没有状态行\n')).toEqual([])
   })
 
+  it('本地补丁：Track 行变成 track-a / track-b 标签', () => {
+    expect(markdownLabels('**Status:** done\n**Track:** A (Close & Reconciliation)\n')).toEqual([
+      'done',
+      'track-a',
+    ])
+    expect(markdownLabels('**Status:** ready-for-agent\n**Track:** Track B\n')).toEqual([
+      'ready-for-agent',
+      'track-b',
+    ])
+    expect(markdownLabels('**Status:** needs-info\n**Track:** -\n')).toEqual(['needs-info'])
+  })
+
+  it('本地补丁：加粗的 Status 行与 done 等关闭状态', () => {
+    expect(markdownState('**Status:** done (01.12.2026)\n')).toBe('closed')
+    expect(markdownState('**Status:** done, superseded by 12\n')).toBe('closed')
+    expect(markdownState('**Status:** wontfix\n')).toBe('closed')
+    expect(markdownState('**Status:** ready-for-agent\n')).toBe('open')
+    expect(markdownLabels('**Status:** needs-info\n')).toEqual(['needs-info'])
+  })
+
   it('文件名回退去掉编号与扩展名', () => {
     expect(titleFromFileName('03-session.md')).toBe('session')
     expect(titleFromFileName('.md')).toBe('')

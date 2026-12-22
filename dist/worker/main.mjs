@@ -1864,9 +1864,11 @@ function repositoryFailure3(error) {
 // src/core/markdown.ts
 var HEADING = /^#\s+(.+?)\s*$/;
 var COMMENTS_HEADING = /^##\s+Comments\b/i;
-var STATUS = /^\s*Status:\s*(.+?)\s*$/i;
-var BLOCKED_BY = /^\s*Blocked by:\s*(.*?)\s*$/i;
-var PARENT = /^\s*Parent:\s*(.*?)\s*$/i;
+var STATUS = /^\s*(?:\*\*)?Status:(?:\*\*)?\s*(.+?)\s*$/i;
+var BLOCKED_BY = /^\s*(?:\*\*)?Blocked by:(?:\*\*)?\s*(.*?)\s*$/i;
+var PARENT = /^\s*(?:\*\*)?Parent:(?:\*\*)?\s*(.*?)\s*$/i;
+var TRACK = /^\s*(?:\*\*)?Track:(?:\*\*)?\s*(?:track\s+)?([ab])\b/i;
+var CLOSED = /* @__PURE__ */ new Set(["resolved", "done", "wontfix", "deferred", "superseded"]);
 var FILE_NUMBER = /^(\d+)(?:-|\.md$)/;
 var REFERENCE = /\d+/g;
 function parseMarkdownTickets(files) {
@@ -1894,6 +1896,7 @@ function parseMarkdownTickets(files) {
       assignees: [],
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
+      ...file.closedAt === void 0 ? {} : { closedAt: file.closedAt },
       openBlockers: blockers.openBlockers,
       blockedBy: blockers.blockedBy,
       commentCount: detail.comments.length,
@@ -1916,10 +1919,14 @@ function titleFromFileName(name) {
 }
 function markdownLabels(content) {
   const status = parseTicketStatus(content);
-  return status === void 0 ? [] : [status];
+  const track = preambleOf(content).split("\n").map((line) => TRACK.exec(line)?.[1]?.toLowerCase()).find((value) => value !== void 0);
+  return [
+    ...status === void 0 ? [] : [status],
+    ...track === void 0 ? [] : [`track-${track}`]
+  ];
 }
 function markdownState(content) {
-  return parseTicketStatus(content) === "resolved" ? "closed" : "open";
+  return CLOSED.has(parseTicketStatus(content) ?? "") ? "closed" : "open";
 }
 function titleOf(file) {
   const heading = firstHeading(file.content);
@@ -1936,7 +1943,7 @@ function parseTicketStatus(content) {
   for (const line of preambleOf(content).split("\n")) {
     const match = STATUS.exec(line);
     if (match === null) continue;
-    const value = match[1]?.trim().split(/\s+/)[0]?.toLowerCase();
+    const value = match[1]?.trim().split(/[\s,;]+/)[0]?.toLowerCase();
     if (value !== void 0 && value.length > 0) return value;
   }
   return void 0;
@@ -1953,7 +1960,7 @@ function blockersOf(file, siblings) {
     if (seen.has(reference)) continue;
     seen.add(reference);
     const blocker = siblings.get(reference);
-    if (blocker === void 0 || parseTicketStatus(blocker.content) !== "resolved")
+    if (blocker === void 0 || !CLOSED.has(parseTicketStatus(blocker.content) ?? ""))
       openBlockers += 1;
     if (blocker !== void 0) blockedBy.push(blocker.path);
   }
@@ -4692,6 +4699,58 @@ function normalizePositive2(value, fallback) {
   return Math.max(1, Math.trunc(value));
 }
 
+// src/adapters/markdown/git-dates.ts
+function createGitDatesReader(run) {
+  const cache = /* @__PURE__ */ new Map();
+  return async (workspaceRoot) => {
+    try {
+      const head = (await run("git", ["rev-parse", "HEAD"], { cwd: workspaceRoot })).stdout.trim();
+      const hit = cache.get(workspaceRoot);
+      if (hit?.head === head) return hit.dates;
+      const log = await run(
+        "git",
+        [
+          "log",
+          "-p",
+          "--unified=0",
+          "--no-renames",
+          "--relative",
+          "--format=%x00%ct",
+          "--",
+          ":(glob).scratch/*/issues/*.md"
+        ],
+        { cwd: workspaceRoot, timeoutMs: 6e4 }
+      );
+      const dates = parseGitLog(log.stdout);
+      cache.set(workspaceRoot, { head, dates });
+      return dates;
+    } catch {
+      return void 0;
+    }
+  };
+}
+function parseGitLog(output) {
+  const dates = /* @__PURE__ */ new Map();
+  let time = 0;
+  let path;
+  for (const line of output.split("\n")) {
+    if (line.startsWith("\0")) {
+      time = Number(line.slice(1)) * 1e3;
+      path = void 0;
+    } else if (line.startsWith("+++ ")) {
+      path = line.startsWith("+++ b/") ? line.slice(6) : void 0;
+      if (path === void 0) continue;
+      const seen = dates.get(path);
+      if (seen === void 0) dates.set(path, { createdAt: time, updatedAt: time });
+      else seen.createdAt = time;
+    } else if (path !== void 0 && line.startsWith("+") && markdownState(line.slice(1)) === "closed") {
+      const seen = dates.get(path);
+      if (seen !== void 0) seen.closedAt ??= time;
+    }
+  }
+  return dates;
+}
+
 // src/adapters/markdown/detail.ts
 var LOCAL_REF = /^\.scratch\/([^/]+)\/issues\/([^/]+\.md)$/i;
 function isLocalRef(ref) {
@@ -4764,7 +4823,7 @@ function createMarkdownTracker(deps) {
           { cause: error }
         );
       }
-      const parsed = parseMarkdownTickets(tickets);
+      const parsed = parseMarkdownTickets(await withGitDates(deps, workspaceRoot, tickets));
       return {
         repository: workspaceName(workspaceRoot),
         fetchedAt: deps.now(),
@@ -4793,7 +4852,9 @@ function createMarkdownTracker(deps) {
       if (files === void 0) {
         return { tickets: [], truncated: false, hierarchy: "convention", revision: null };
       }
-      const parsed = parseMarkdownTickets([...files.changed, ...files.context]);
+      const parsed = parseMarkdownTickets(
+        await withGitDates(deps, workspaceRoot, [...files.changed, ...files.context])
+      );
       const moved = new Set(files.changed.map((file) => file.path));
       return {
         tickets: parsed.filter((ticket) => moved.has(ticket.ref)),
@@ -4806,6 +4867,21 @@ function createMarkdownTracker(deps) {
     // 本地 Markdown 只提供只读详情：没有链接、分配人与任何写操作。
     fetchDetail: (workspaceRoot, reference) => readMarkdownDetail(deps, workspaceRoot, reference)
   };
+}
+async function withGitDates(deps, workspaceRoot, files) {
+  const dates = await deps.gitDates?.(workspaceRoot);
+  if (dates === void 0) return files;
+  const iso = (ms) => new Date(ms).toISOString();
+  return files.map((file) => {
+    const found = dates.get(file.path);
+    const updatedAt = found === void 0 ? file.updatedAt : iso(found.updatedAt);
+    const closed = markdownState(file.content) === "closed";
+    return {
+      ...file,
+      ...found === void 0 ? {} : { createdAt: iso(found.createdAt), updatedAt },
+      ...closed ? { closedAt: found?.closedAt === void 0 ? updatedAt : iso(found.closedAt) } : {}
+    };
+  });
 }
 
 // src/worker/backend-resolver.ts
@@ -4829,6 +4905,12 @@ function createBackendResolver(deps) {
     return pending;
   };
 }
+var gitDatesReaders = /* @__PURE__ */ new WeakMap();
+function gitDatesOf(run) {
+  let reader = gitDatesReaders.get(run);
+  if (reader === void 0) gitDatesReaders.set(run, reader = createGitDatesReader(run));
+  return reader;
+}
 async function resolveBackend(deps, files, blockerCapability, workspaceRoot) {
   const address = await readAddress(deps.run, workspaceRoot);
   if (address !== void 0) {
@@ -4851,7 +4933,7 @@ async function resolveBackend(deps, files, blockerCapability, workspaceRoot) {
   }
   return {
     kind: "markdown",
-    tracker: createMarkdownTracker({ files, now: deps.now }),
+    tracker: createMarkdownTracker({ files, now: deps.now, gitDates: gitDatesOf(deps.run) }),
     choice: { kind: "markdown", source: "no-remote" },
     address: void 0
   };
@@ -4890,7 +4972,7 @@ function createTracker(kind, deps, files, blockerCapability) {
     case "gitea":
       return createGiteaTracker({ run: deps.run, now: deps.now });
     case "markdown":
-      return createMarkdownTracker({ files, now: deps.now });
+      return createMarkdownTracker({ files, now: deps.now, gitDates: gitDatesOf(deps.run) });
   }
 }
 async function readAddress(run, workspaceRoot) {
@@ -6773,7 +6855,7 @@ function computeMetrics(input) {
   const readyCapacity = open.filter((ticket) => ticket.status === "ready").length;
   const blocked2 = open.filter((ticket) => ticket.status === "blocked").length;
   const blockedRatio = openBacklog === 0 ? 0 : blocked2 / openBacklog;
-  const needsTriage = open.filter((ticket) => ticket.category === null).length;
+  const needsTriage = open.filter((ticket) => ticket.labels.includes(input.labels.needsTriage)).length;
   const stalled = open.filter((ticket) => ticket.status === "open").length;
   const staleTickets = input.timestamps ? open.filter((ticket) => olderThan(ticket.createdAt, now, windowMs)) : [];
   const staleCount = input.timestamps ? available(staleTickets.length) : unavailable("no-timestamps");
@@ -7205,7 +7287,7 @@ function metricsOf(deps, kind, raw, tickets, blockersFinalized) {
     tickets,
     total: raw.total,
     now: raw.fetchedAt,
-    timestamps: kind !== "markdown",
+    timestamps: kind !== "markdown" || tickets.some((ticket) => ticket.closedAt !== void 0),
     blockersFinalized,
     labels: deps.labels
   });
@@ -8910,3 +8992,4 @@ export {
   activate as default,
   refreshWorkspace
 };
+//# sourceMappingURL=main.mjs.map

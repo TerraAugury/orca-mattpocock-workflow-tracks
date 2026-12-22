@@ -73,8 +73,12 @@ import {
 } from './task-panel-styles.ts'
 import {
   countByFilter,
+  countByTrack,
   countTickets,
+  filterByTrack,
+  filterTickets,
   viewTickets,
+  type TrackFilter,
   type PeopleCounts,
   type PeopleFilter,
   type PersonFilterKey,
@@ -142,8 +146,11 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
   const actions = useTicketActions(props.workspaceRoot, props.copy, props.client)
   // 关键词是会话内状态：只过滤已加载窗口，不进视图偏好。
   const [keyword, setKeyword] = React.useState('')
+  // 本地补丁：轨道筛选是会话内状态。状态计数跟着轨道走，轨道计数跟着状态走。
+  const [track, setTrack] = React.useState<TrackFilter>('all')
 
-  const tickets = snapshot?.tickets ?? []
+  const allTickets = snapshot?.tickets ?? []
+  const tickets = filterByTrack(allTickets, track)
   const chipCounts = countByFilter(countTickets(tickets))
   const view = viewTickets(tickets, {
     filter: preference.filter,
@@ -177,6 +184,7 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
   React.useEffect(() => {
     setCollapsed(new Set())
     setKeyword('')
+    setTrack('all')
   }, [props.workspaceRoot])
 
   // 从概览定位一张被折叠的票时，自动展开它的祖先链；展开状态保留。
@@ -232,6 +240,13 @@ export function TicketsView(props: TicketsViewProps): React.ReactElement {
       {snapshot !== null ? (
         <>
           {/* 认不出当前用户时整行不出现：不放永远点不出结果的按钮。 */}
+          <TrackFilterRow
+            counts={countByTrack(filterTickets(allTickets, preference.filter))}
+            track={track}
+            onPick={(next) => {
+              setTrack((current) => (current === next ? 'all' : next))
+            }}
+          />
           <PeopleFilterRow
             viewer={snapshot.viewer}
             people={preference}
@@ -791,6 +806,47 @@ export function PeopleFilterRow(props: {
       <span data-testid="people-viewer" title={viewerHint} style={PEOPLE_VIEWER_STYLE}>
         {t('tickets.people.viewer', { login: viewer })}
       </span>
+    </div>
+  )
+}
+
+/**
+ * 本地补丁：轨道筛选行。仓库里没有任何 `**Track:**` 行时整行不出现；
+ * 再点一次已选的轨道回到全部。
+ */
+export function TrackFilterRow(props: {
+  readonly counts: Readonly<Record<Exclude<TrackFilter, 'all'>, number>>
+  readonly track: TrackFilter
+  readonly onPick: (track: Exclude<TrackFilter, 'all'>) => void
+}): React.ReactElement | null {
+  const t = useMessages()
+  if (props.counts['track-a'] + props.counts['track-b'] === 0) return null
+  const chips = [
+    ['track-a', t('tickets.track.a')],
+    ['track-b', t('tickets.track.b')],
+    ['none', t('tickets.track.none')],
+  ] as const
+
+  return (
+    <div
+      role="group"
+      aria-label={t('tickets.track.group')}
+      data-testid="track-filter"
+      style={PEOPLE_ROW_STYLE}
+    >
+      {chips.map(([key, label]) => (
+        <PersonChip
+          key={key}
+          testId={`track-${key}`}
+          label={label}
+          title={label}
+          count={props.counts[key]}
+          active={props.track === key}
+          onClick={() => {
+            props.onPick(key)
+          }}
+        />
+      ))}
     </div>
   )
 }

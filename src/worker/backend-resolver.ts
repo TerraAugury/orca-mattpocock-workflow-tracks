@@ -10,6 +10,7 @@ import { createGiteaTracker } from '../adapters/gitea/tracker.ts'
 import { createGithubTracker } from '../adapters/github/tracker.ts'
 import { createGitlabTracker } from '../adapters/gitlab/tracker.ts'
 import { createNodeWorkspaceFiles, type WorkspaceFiles } from '../adapters/markdown/files.ts'
+import { createGitDatesReader, type GitDatesReader } from '../adapters/markdown/git-dates.ts'
 import { createMarkdownTracker } from '../adapters/markdown/tracker.ts'
 import {
   chooseBackend,
@@ -111,6 +112,14 @@ export function createBackendResolver(deps: BackendResolverDeps): BackendResolve
   }
 }
 
+// 本地补丁：每个执行器一个 git 时间读取器，HEAD 缓存跨刷新保留。
+const gitDatesReaders = new WeakMap<CommandRunner, GitDatesReader>()
+function gitDatesOf(run: CommandRunner): GitDatesReader {
+  let reader = gitDatesReaders.get(run)
+  if (reader === undefined) gitDatesReaders.set(run, (reader = createGitDatesReader(run)))
+  return reader
+}
+
 async function resolveBackend(
   deps: BackendResolverDeps,
   files: WorkspaceFiles,
@@ -150,7 +159,7 @@ async function resolveBackend(
 
   return {
     kind: 'markdown',
-    tracker: createMarkdownTracker({ files, now: deps.now }),
+    tracker: createMarkdownTracker({ files, now: deps.now, gitDates: gitDatesOf(deps.run) }),
     choice: { kind: 'markdown', source: 'no-remote' },
     address: undefined,
   }
@@ -199,7 +208,7 @@ function createTracker(
     case 'gitea':
       return createGiteaTracker({ run: deps.run, now: deps.now })
     case 'markdown':
-      return createMarkdownTracker({ files, now: deps.now })
+      return createMarkdownTracker({ files, now: deps.now, gitDates: gitDatesOf(deps.run) })
   }
 }
 

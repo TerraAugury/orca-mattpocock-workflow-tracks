@@ -21,13 +21,19 @@ export interface MarkdownTicketFile {
   readonly createdAt: string
   /** 文件修改时间的 ISO 字符串。 */
   readonly updatedAt: string
+  /** 本地补丁：关闭时间（取自 git），只有已关闭的票才有。 */
+  readonly closedAt?: string
 }
 
 const HEADING = /^#\s+(.+?)\s*$/
 const COMMENTS_HEADING = /^##\s+Comments\b/i
-const STATUS = /^\s*Status:\s*(.+?)\s*$/i
-const BLOCKED_BY = /^\s*Blocked by:\s*(.*?)\s*$/i
-const PARENT = /^\s*Parent:\s*(.*?)\s*$/i
+// 本地补丁：容忍 `**Status:**` 这类加粗写法，并把 done/wontfix/deferred/superseded 也视为已关闭。
+const STATUS = /^\s*(?:\*\*)?Status:(?:\*\*)?\s*(.+?)\s*$/i
+const BLOCKED_BY = /^\s*(?:\*\*)?Blocked by:(?:\*\*)?\s*(.*?)\s*$/i
+const PARENT = /^\s*(?:\*\*)?Parent:(?:\*\*)?\s*(.*?)\s*$/i
+// 本地补丁：`**Track:** A` / `B` 变成 `track-a` / `track-b` 标签，面板按它筛选。
+const TRACK = /^\s*(?:\*\*)?Track:(?:\*\*)?\s*(?:track\s+)?([ab])\b/i
+const CLOSED = new Set(['resolved', 'done', 'wontfix', 'deferred', 'superseded'])
 const FILE_NUMBER = /^(\d+)(?:-|\.md$)/
 const REFERENCE = /\d+/g
 
@@ -62,6 +68,7 @@ export function parseMarkdownTickets(files: readonly MarkdownTicketFile[]): Tick
       assignees: [],
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
+      ...(file.closedAt === undefined ? {} : { closedAt: file.closedAt }),
       openBlockers: blockers.openBlockers,
       blockedBy: blockers.blockedBy,
       commentCount: detail.comments.length,
@@ -102,7 +109,14 @@ export function titleFromFileName(name: string): string {
  */
 export function markdownLabels(content: string): readonly string[] {
   const status = parseTicketStatus(content)
-  return status === undefined ? [] : [status]
+  const track = preambleOf(content)
+    .split('\n')
+    .map((line) => TRACK.exec(line)?.[1]?.toLowerCase())
+    .find((value) => value !== undefined)
+  return [
+    ...(status === undefined ? [] : [status]),
+    ...(track === undefined ? [] : [`track-${track}`]),
+  ]
 }
 
 /**
@@ -111,7 +125,7 @@ export function markdownLabels(content: string): readonly string[] {
  * @returns 工单状态。
  */
 export function markdownState(content: string): TicketState {
-  return parseTicketStatus(content) === 'resolved' ? 'closed' : 'open'
+  return CLOSED.has(parseTicketStatus(content) ?? '') ? 'closed' : 'open'
 }
 
 function titleOf(file: MarkdownTicketFile): string {
@@ -137,7 +151,7 @@ export function parseTicketStatus(content: string): string | undefined {
   for (const line of preambleOf(content).split('\n')) {
     const match = STATUS.exec(line)
     if (match === null) continue
-    const value = match[1]?.trim().split(/\s+/)[0]?.toLowerCase()
+    const value = match[1]?.trim().split(/[\s,;]+/)[0]?.toLowerCase()
     if (value !== undefined && value.length > 0) return value
   }
   return undefined
@@ -161,7 +175,7 @@ function blockersOf(
     seen.add(reference)
 
     const blocker = siblings.get(reference)
-    if (blocker === undefined || parseTicketStatus(blocker.content) !== 'resolved')
+    if (blocker === undefined || !CLOSED.has(parseTicketStatus(blocker.content) ?? ''))
       openBlockers += 1
     // 只有同一 feature 下能找到的票才有引用；链深度也只沿已知的票走。
     if (blocker !== undefined) blockedBy.push(blocker.path)

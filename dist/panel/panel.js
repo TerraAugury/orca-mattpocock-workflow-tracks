@@ -24058,6 +24058,10 @@
     "tickets.filter.blocked": "\u963B\u585E",
     "tickets.filter.ready": "\u53EF\u63A5",
     "tickets.people.group": "\u6211\u7684\u5DE5\u5355\u7B5B\u9009",
+    "tickets.track.group": "\u6309\u8F68\u9053\u7B5B\u9009",
+    "tickets.track.a": "Track A",
+    "tickets.track.b": "Track B",
+    "tickets.track.none": "\u65E0\u8F68\u9053",
     "tickets.people.assigned": "\u5206\u914D\u7ED9\u6211",
     "tickets.people.assignedHint": "\u53EA\u663E\u793A\u5206\u914D\u7ED9\u6211\u7684\u5DE5\u5355\uFF1B\u6570\u5B57\u6309\u5F53\u524D\u72B6\u6001\u7B5B\u9009\u7EDF\u8BA1",
     "tickets.people.created": "\u6211\u521B\u5EFA\u7684",
@@ -24125,7 +24129,7 @@
     "overview.metric.triage": "\u5F85 triage",
     "overview.metric.blockedRatio": "\u963B\u585E\u5360\u6BD4",
     "overview.metric.chain": "\u6700\u957F\u963B\u585E\u94FE",
-    "overview.metric.stalled": "\u505C\u6EDE\u7968",
+    "overview.metric.stalled": "\u7B49\u4EBA\u5904\u7406",
     "overview.metric.stale": "\u9648\u65E7\u7968",
     "overview.metric.oldest": "\u6700\u4E45\u672A\u52A8",
     "overview.unit.layers": "{n} \u5C42",
@@ -24139,7 +24143,7 @@
     "pressure.dimension.freshness": "\u65F6\u6548",
     "pressure.basis.scale": "\u5F00\u653E\u79EF\u538B\u4E0E\u8FD1 30 \u5929\u51C0\u6D41\u5165",
     "pressure.basis.blocking": "\u963B\u585E\u7968\u5360\u5F00\u653E\u7968\u7684\u6BD4\u4F8B",
-    "pressure.basis.freshness": "\u9648\u65E7\u7387\u4E0E\u505C\u6EDE\u7968",
+    "pressure.basis.freshness": "\u9648\u65E7\u7387\u4E0E\u7B49\u4EBA\u5904\u7406\u7684\u7968",
     "pressure.gap.no-timestamps": "\u540E\u7AEF\u4E0D\u63D0\u4F9B\u5DE5\u5355\u65F6\u95F4\uFF0C\u65F6\u6548\u4E0E\u6D41\u91CF\u6307\u6807\u4E0D\u53EF\u7528\u3002",
     "pressure.gap.no-closed-time": "\u540E\u7AEF\u4E0D\u63D0\u4F9B\u5173\u95ED\u65F6\u95F4\uFF0C\u5173\u95ED\u901F\u5EA6\u4E0E\u51C0\u6D41\u5165\u4E0D\u53EF\u7528\u3002",
     "pressure.gap.no-dependency-edges": "\u540E\u7AEF\u4E0D\u63D0\u4F9B\u963B\u585E\u4F9D\u8D56\u8FB9\uFF0C\u6700\u957F\u963B\u585E\u94FE\u4E0D\u53EF\u7528\u3002",
@@ -24148,7 +24152,7 @@
     "pressure.signal.netFlow": "\u8FD1 30 \u5929\u51C0\u6D41\u5165 {sign}{n} \u5F20",
     "pressure.signal.blockedRatio": "\u963B\u585E\u5360\u6BD4 {percent}",
     "pressure.signal.staleRatio": "\u9648\u65E7\u7387 {percent}",
-    "pressure.signal.stalled": "\u505C\u6EDE\u7968 {n} \u5F20",
+    "pressure.signal.stalled": "\u7B49\u4EBA\u5904\u7406 {n} \u5F20",
     "pressure.gapNote.no-timestamps": "\u7F3A\u65F6\u95F4\u6570\u636E",
     "pressure.gapNote.no-closed-time": "\u7F3A\u5173\u95ED\u65F6\u95F4",
     "pressure.gapNote.no-dependency-edges": "\u7F3A\u4F9D\u8D56\u8FB9",
@@ -24620,6 +24624,10 @@
     "tickets.filter.blocked": "Blocked",
     "tickets.filter.ready": "Ready",
     "tickets.people.group": "My ticket filters",
+    "tickets.track.group": "Filter by track",
+    "tickets.track.a": "Track A",
+    "tickets.track.b": "Track B",
+    "tickets.track.none": "No track",
     "tickets.people.assigned": "Assigned to me",
     "tickets.people.assignedHint": "Show only tickets assigned to me; counts follow the status filter",
     "tickets.people.created": "Created by me",
@@ -24686,7 +24694,7 @@
     "overview.metric.triage": "Needs triage",
     "overview.metric.blockedRatio": "Blocked share",
     "overview.metric.chain": "Longest blocker chain",
-    "overview.metric.stalled": "Stalled",
+    "overview.metric.stalled": "Waiting on a human",
     "overview.metric.stale": "Stale",
     "overview.metric.oldest": "Oldest update",
     "overview.unit.layers": "{n} levels",
@@ -24699,7 +24707,7 @@
     "pressure.dimension.freshness": "Freshness",
     "pressure.basis.scale": "open backlog and 30-day net flow",
     "pressure.basis.blocking": "share of open tickets that are blocked",
-    "pressure.basis.freshness": "stale rate and stalled tickets",
+    "pressure.basis.freshness": "stale rate and tickets waiting on a human",
     "pressure.gap.no-timestamps": "The backend provides no ticket timestamps; freshness and flow metrics are unavailable.",
     "pressure.gap.no-closed-time": "The backend provides no close time; close rate and net flow are unavailable.",
     "pressure.gap.no-dependency-edges": "The backend provides no blocking edges; the longest blocker chain is unavailable.",
@@ -24708,7 +24716,7 @@
     "pressure.signal.netFlow": "30-day net flow: {sign}{n}",
     "pressure.signal.blockedRatio": "Blocked share: {percent}",
     "pressure.signal.staleRatio": "Stale rate: {percent}",
-    "pressure.signal.stalled": "Stalled: {n}",
+    "pressure.signal.stalled": "Waiting on a human: {n}",
     "pressure.gapNote.no-timestamps": "no timestamp data",
     "pressure.gapNote.no-closed-time": "no close time",
     "pressure.gapNote.no-dependency-edges": "no dependency edges",
@@ -34980,6 +34988,19 @@ ${String(target.number)}`;
   }
 
   // src/panel/ticket-view.ts
+  function filterByTrack(tickets, track) {
+    return track === "all" ? tickets : tickets.filter((ticket) => trackOf(ticket) === track);
+  }
+  function countByTrack(tickets) {
+    const counts = { "track-a": 0, "track-b": 0, none: 0 };
+    for (const ticket of tickets) counts[trackOf(ticket)] += 1;
+    return counts;
+  }
+  function trackOf(ticket) {
+    if (ticket.labels.includes("track-a")) return "track-a";
+    if (ticket.labels.includes("track-b")) return "track-b";
+    return "none";
+  }
   function countTickets(tickets) {
     let ready = 0;
     let blocked = 0;
@@ -35469,7 +35490,9 @@ ${String(target.number)}`;
     const nowValue = useNow(clock);
     const actions = useTicketActions(props.workspaceRoot, props.copy, props.client);
     const [keyword, setKeyword] = React37.useState("");
-    const tickets = snapshot?.tickets ?? [];
+    const [track, setTrack] = React37.useState("all");
+    const allTickets = snapshot?.tickets ?? [];
+    const tickets = filterByTrack(allTickets, track);
     const chipCounts = countByFilter(countTickets(tickets));
     const view = viewTickets(tickets, {
       filter: preference.filter,
@@ -35494,6 +35517,7 @@ ${String(target.number)}`;
     React37.useEffect(() => {
       setCollapsed(/* @__PURE__ */ new Set());
       setKeyword("");
+      setTrack("all");
     }, [props.workspaceRoot]);
     React37.useEffect(() => {
       if (focusedTicket.ref === null || expandedFocusToken.current === focusedTicket.token) return;
@@ -35549,6 +35573,16 @@ ${String(target.number)}`;
           ),
           error !== null ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(ErrorBanner, { error, onOpenEnvCheck: props.onOpenEnvCheck }) : null,
           snapshot !== null ? /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+              TrackFilterRow,
+              {
+                counts: countByTrack(filterTickets(allTickets, preference.filter)),
+                track,
+                onPick: (next) => {
+                  setTrack((current) => current === next ? "all" : next);
+                }
+              }
+            ),
             /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
               PeopleFilterRow,
               {
@@ -35978,6 +36012,38 @@ ${String(target.number)}`;
           ) : null,
           /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("span", { "data-testid": "people-viewer", title: viewerHint, style: PEOPLE_VIEWER_STYLE, children: t("tickets.people.viewer", { login: viewer }) })
         ]
+      }
+    );
+  }
+  function TrackFilterRow(props) {
+    const t = useMessages();
+    if (props.counts["track-a"] + props.counts["track-b"] === 0) return null;
+    const chips = [
+      ["track-a", t("tickets.track.a")],
+      ["track-b", t("tickets.track.b")],
+      ["none", t("tickets.track.none")]
+    ];
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+      "div",
+      {
+        role: "group",
+        "aria-label": t("tickets.track.group"),
+        "data-testid": "track-filter",
+        style: PEOPLE_ROW_STYLE,
+        children: chips.map(([key, label]) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+          PersonChip2,
+          {
+            testId: `track-${key}`,
+            label,
+            title: label,
+            count: props.counts[key],
+            active: props.track === key,
+            onClick: () => {
+              props.onPick(key);
+            }
+          },
+          key
+        ))
       }
     );
   }
@@ -36574,3 +36640,4 @@ react/cjs/react-jsx-runtime.development.js:
    * LICENSE file in the root directory of this source tree.
    *)
 */
+//# sourceMappingURL=panel.js.map

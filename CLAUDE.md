@@ -1,5 +1,7 @@
 # orca-mattpocock-workflow
 
+**Fork with the Track A / Track B patch. Never push to upstream.** Read `TRACKS-PATCH.md` before any git operation, branch change or upstream update: it overrides the branch model below.
+
 ## Issue tracker, triage labels and domain docs
 
 ### Issue tracker

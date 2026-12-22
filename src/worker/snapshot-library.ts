@@ -366,7 +366,7 @@ export async function cacheInfo(
 
 /**
  * 组装快照时计算指标。时钟取后端的快照时间，让指标与界面显示的“多久之前”一致。
- * 本地 Markdown 的时间是文件创建/修改时间，不是工单时间，时效与流量指标按不可用处理。
+ * 本地 Markdown 的文件时间不是工单时间；本地补丁从 git 取到关闭时间时才算可用。
  */
 export function metricsOf(
   deps: SnapshotLibraryDeps,
@@ -379,7 +379,7 @@ export function metricsOf(
     tickets,
     total: raw.total,
     now: raw.fetchedAt,
-    timestamps: kind !== 'markdown',
+    timestamps: kind !== 'markdown' || tickets.some((ticket) => ticket.closedAt !== undefined),
     blockersFinalized,
     labels: deps.labels,
   })

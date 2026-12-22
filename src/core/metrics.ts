@@ -83,7 +83,8 @@ export function computeMetrics(input: MetricsInput): SnapshotMetrics {
   const readyCapacity = open.filter((ticket) => ticket.status === 'ready').length
   const blocked = open.filter((ticket) => ticket.status === 'blocked').length
   const blockedRatio = openBacklog === 0 ? 0 : blocked / openBacklog
-  const needsTriage = open.filter((ticket) => ticket.category === null).length
+  // 本地补丁：needs-triage 是状态标签，不是“没有 bug/enhancement 分类”。
+  const needsTriage = open.filter((ticket) => ticket.labels.includes(input.labels.needsTriage)).length
   const stalled = open.filter((ticket) => ticket.status === 'open').length
 
   const staleTickets = input.timestamps

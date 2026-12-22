@@ -11,6 +11,8 @@ import {
 import type { Tracker, TrackerChanges, TrackerSnapshot } from '../../core/ticket.ts'
 import { TrackerError } from '../../core/tracker-error.ts'
 import { readMarkdownDetail } from './detail.ts'
+import type { GitDatesReader } from './git-dates.ts'
+import { markdownState } from '../../core/markdown.ts'
 import {
   readChangedTicketFiles,
   readLocalTicketFiles,
@@ -22,6 +24,8 @@ import {
 export interface MarkdownTrackerDeps {
   readonly files: WorkspaceFiles
   readonly now: () => number
+  /** 本地补丁：工单时间取自 git；缺省或不是 git 仓库时沿用文件时间。 */
+  readonly gitDates?: GitDatesReader
 }
 
 /**
@@ -44,7 +48,7 @@ export function createMarkdownTracker(deps: MarkdownTrackerDeps): Tracker {
         )
       }
 
-      const parsed = parseMarkdownTickets(tickets)
+      const parsed = parseMarkdownTickets(await withGitDates(deps, workspaceRoot, tickets))
       return {
         repository: workspaceName(workspaceRoot),
         fetchedAt: deps.now(),
@@ -78,7 +82,9 @@ export function createMarkdownTracker(deps: MarkdownTrackerDeps): Tracker {
       }
 
       // 补读的兄弟文件只为判定阻塞与父级，结果里只留窗口内动过的票。
-      const parsed = parseMarkdownTickets([...files.changed, ...files.context])
+      const parsed = parseMarkdownTickets(
+        await withGitDates(deps, workspaceRoot, [...files.changed, ...files.context]),
+      )
       const moved = new Set(files.changed.map((file) => file.path))
 
       return {
@@ -93,4 +99,28 @@ export function createMarkdownTracker(deps: MarkdownTrackerDeps): Tracker {
     // 本地 Markdown 只提供只读详情：没有链接、分配人与任何写操作。
     fetchDetail: (workspaceRoot, reference) => readMarkdownDetail(deps, workspaceRoot, reference),
   }
+}
+
+/**
+ * 本地补丁：用 git 时间替换文件时间。已关闭却找不到关闭提交的票（如还没提交的改动）
+ * 用它的更新时间作关闭时间，让流量指标不因一张票整体不可用。
+ */
+async function withGitDates(
+  deps: MarkdownTrackerDeps,
+  workspaceRoot: string,
+  files: readonly MarkdownTicketFile[],
+): Promise<readonly MarkdownTicketFile[]> {
+  const dates = await deps.gitDates?.(workspaceRoot)
+  if (dates === undefined) return files
+  const iso = (ms: number) => new Date(ms).toISOString()
+  return files.map((file) => {
+    const found = dates.get(file.path)
+    const updatedAt = found === undefined ? file.updatedAt : iso(found.updatedAt)
+    const closed = markdownState(file.content) === 'closed'
+    return {
+      ...file,
+      ...(found === undefined ? {} : { createdAt: iso(found.createdAt), updatedAt }),
+      ...(closed ? { closedAt: found?.closedAt === undefined ? updatedAt : iso(found.closedAt) } : {}),
+    }
+  })
 }

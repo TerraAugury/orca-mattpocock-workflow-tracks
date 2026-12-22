@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TicketAuthor, TicketSnapshot, TicketStatus } from '../protocol/tracker.ts'
-import { countByFilter, countTickets, filterTickets, viewTickets, type PeopleFilter } from './ticket-view.ts'
+import {
+  countByFilter,
+  countByTrack,
+  countTickets,
+  filterByTrack,
+  filterTickets,
+  viewTickets,
+  type PeopleFilter,
+} from './ticket-view.ts'
 
 const NONE: PeopleFilter = { assignedToMe: false, createdByMe: false }
 const ASSIGNED: PeopleFilter = { assignedToMe: true, createdByMe: false }
@@ -244,5 +252,24 @@ describe('关键词搜索', () => {
     ]
 
     expect(viewTickets(tickets, query('all', NONE, 'me', 'alice')).visible).toEqual([])
+  })
+})
+
+describe('本地补丁：轨道筛选', () => {
+  const tickets = [
+    ticket(1, { labels: ['done', 'track-a'] }),
+    ticket(2, { labels: ['ready-for-agent', 'track-b'] }),
+    ticket(3, { labels: ['needs-info'] }),
+    ticket(4, { labels: ['track-a'] }),
+  ]
+
+  it('按标签分轨道计数，没有轨道标签算 none', () => {
+    expect(countByTrack(tickets)).toEqual({ 'track-a': 2, 'track-b': 1, none: 1 })
+  })
+
+  it('只留所选轨道的票，all 不筛', () => {
+    expect(filterByTrack(tickets, 'track-a').map((t) => t.ref)).toEqual(['#1', '#4'])
+    expect(filterByTrack(tickets, 'none').map((t) => t.ref)).toEqual(['#3'])
+    expect(filterByTrack(tickets, 'all')).toHaveLength(4)
   })
 })

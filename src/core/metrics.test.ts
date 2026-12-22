@@ -403,3 +403,15 @@ describe('压力维度结构', () => {
     ])
   })
 })
+
+describe('待分诊', () => {
+  it('只数带 needs-triage 标签的开放票，不看有没有分类', () => {
+    const metrics = metricsOf([
+      ticket({ ref: '#1', labels: [TRACKER_LABELS.needsTriage] }),
+      ticket({ ref: '#2', labels: [TRACKER_LABELS.readyForHuman] }),
+      ticket({ ref: '#3', state: 'closed', labels: [TRACKER_LABELS.needsTriage] }),
+    ])
+
+    expect(metrics.needsTriage).toBe(1)
+  })
+})

@@ -7,6 +7,41 @@ import type { TicketSnapshot, TicketStatus } from '../protocol/tracker.ts'
 /** 过滤条件。`open` 包含可接、阻塞和其他开放。 */
 export type TicketFilter = 'all' | 'open' | 'closed' | 'blocked' | 'ready'
 
+/** 本地补丁：按 `**Track:**` 行筛选；`all` 不筛。 */
+export type TrackFilter = 'all' | 'track-a' | 'track-b' | 'none'
+
+/**
+ * 按轨道过滤。轨道来自 `track-a` / `track-b` 标签，两个都没有就是 `none`。
+ * @param tickets - 工单。
+ * @param track - 轨道条件。
+ * @returns 保持原顺序的新数组。
+ */
+export function filterByTrack(
+  tickets: readonly TicketSnapshot[],
+  track: TrackFilter,
+): readonly TicketSnapshot[] {
+  return track === 'all' ? tickets : tickets.filter((ticket) => trackOf(ticket) === track)
+}
+
+/**
+ * 每个轨道的票数，供筛选行显示。
+ * @param tickets - 工单。
+ * @returns 按轨道的计数；`track-a` 与 `track-b` 都为 0 时仓库没有轨道约定。
+ */
+export function countByTrack(
+  tickets: readonly TicketSnapshot[],
+): Readonly<Record<Exclude<TrackFilter, 'all'>, number>> {
+  const counts = { 'track-a': 0, 'track-b': 0, none: 0 }
+  for (const ticket of tickets) counts[trackOf(ticket)] += 1
+  return counts
+}
+
+function trackOf(ticket: TicketSnapshot): Exclude<TrackFilter, 'all'> {
+  if (ticket.labels.includes('track-a')) return 'track-a'
+  if (ticket.labels.includes('track-b')) return 'track-b'
+  return 'none'
+}
+
 /** 排序字段。 */
 export type TicketSortKey = 'updated' | 'created' | 'number' | 'title' | 'status'
 
