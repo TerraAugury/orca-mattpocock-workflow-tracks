@@ -25,7 +25,7 @@ One commit on `tracks-patch` on top of upstream `main` (`git log --oneline main.
 | Ticket dates come from git history | `src/adapters/markdown/git-dates.ts`, `src/adapters/markdown/tracker.ts`, `src/worker/backend-resolver.ts`, `src/worker/snapshot-library.ts` | upstream turns Flow and Freshness off for local tickets |
 | `**Track:** A` / `B` becomes a `track-a` / `track-b` label; the Tickets tab gets a Track filter row (status counts follow the track, track counts follow the status) | `src/core/markdown.ts`, `src/panel/ticket-view.ts`, `src/panel/tickets-view.tsx`, `src/protocol/i18n.ts` | tickets are split between Track A and Track B |
 
-`scripts/tracks-check.ts` prints the Overview numbers for a repo worktree. This file, the script and the pointer lines in `AGENTS.md` and `CLAUDE.md` are part of the patch too.
+`scripts/tracks-check.ts` prints the Overview numbers for a repo worktree. This file, the script and the pointer lines in `README.md`, `AGENTS.md` and `CLAUDE.md` are part of the patch too.
 
 ## Taking an upstream update
 
